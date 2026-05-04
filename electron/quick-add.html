@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>快速记账</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: #f8fafc;
+            padding: 20px;
+            min-height: 100vh;
+        }
+
+        h2 {
+            color: #374151;
+            margin-bottom: 20px;
+            text-align: center;
+            font-size: 1.3rem;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 0.85rem;
+            color: #6b7280;
+            margin-bottom: 6px;
+            font-weight: 500;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        .form-group input, .form-group select {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #d1d5db;
+            border-radius: 8px;
+            font-size: 1rem;
+            background: white;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        .form-group input:focus, .form-group select:focus {
+            outline: none;
+            border-color: #6366f1;
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
+        }
+
+        .quick-dates {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .quick-date-btn {
+            flex: 1;
+            min-width: 45px;
+            background: #f3f4f6;
+            border: 1px solid #d1d5db;
+            border-radius: 6px;
+            padding: 8px 10px;
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            color: #4b5563;
+        }
+
+        .quick-date-btn:hover {
+            background: #e5e7eb;
+            border-color: #9ca3af;
+        }
+
+        .quick-date-btn.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-color: transparent;
+        }
+
+        .form-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .btn-primary {
+            flex: 1;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 14px;
+            border-radius: 8px;
+            font-size: 1rem;
+            cursor: pointer;
+            font-weight: 600;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-secondary {
+            background: #e5e7eb;
+            color: #374151;
+            border: none;
+            padding: 14px 20px;
+            border-radius: 8px;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .btn-secondary:hover {
+            background: #d1d5db;
+        }
+
+        .message {
+            padding: 12px;
+            border-radius: 8px;
+            margin-top: 15px;
+            text-align: center;
+            font-size: 0.9rem;
+            display: none;
+        }
+
+        .message.success {
+            background: #d1fae5;
+            color: #059669;
+            display: block;
+        }
+
+        .message.error {
+            background: #fee2e2;
+            color: #dc2626;
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <h2>💰 快速记账</h2>
+
+    <form id="quickAddForm">
+        <div class="form-row">
+            <div class="form-group">
+                <label for="quickType">类型</label>
+                <select id="quickType" required>
+                    <option value="expense">支出</option>
+                    <option value="income">收入</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="quickAmount">金额</label>
+                <input type="number" id="quickAmount" step="0.01" min="0.01" placeholder="输入金额" required>
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label for="quickCategory">分类</label>
+            <select id="quickCategory" required>
+                <option value="">请选择分类</option>
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label>日期</label>
+            <div class="quick-dates">
+                <button type="button" class="quick-date-btn" data-days="0">今天</button>
+                <button type="button" class="quick-date-btn" data-days="-1">昨天</button>
+                <button type="button" class="quick-date-btn" data-days="-2">前天</button>
+                <button type="button" class="quick-date-btn" data-days="-3">3天前</button>
+                <button type="button" class="quick-date-btn" data-days="-7">一周前</button>
+            </div>
+            <input type="date" id="quickDate" required style="display: none;">
+        </div>
+
+        <div class="form-group">
+            <label for="quickNote">备注</label>
+            <input type="text" id="quickNote" placeholder="添加备注（可选）">
+        </div>
+
+        <div class="form-actions">
+            <button type="button" class="btn-secondary" id="cancelBtn">取消</button>
+            <button type="submit" class="btn-primary">保存</button>
+        </div>
+    </form>
+
+    <div id="quickMessage" class="message"></div>
+
+    <script>
+        const API_BASE = 'http://localhost:5000';
+        let incomeCategories = [];
+        let expenseCategories = [];
+        let selectedDate = new Date().toISOString().split('T')[0];
+
+        async function fetchCategories() {
+            try {
+                const response = await fetch(`${API_BASE}/api/categories`);
+                const data = await response.json();
+                incomeCategories = data.income;
+                expenseCategories = data.expense;
+                updateCategorySelect();
+            } catch (error) {
+                console.error('获取分类失败:', error);
+            }
+        }
+
+        function updateCategorySelect() {
+            const typeSelect = document.getElementById('quickType');
+            const categorySelect = document.getElementById('quickCategory');
+            const categories = typeSelect.value === 'income' ? incomeCategories : expenseCategories;
+            
+            categorySelect.innerHTML = '<option value="">请选择分类</option>';
+            categories.forEach(cat => {
+                const option = document.createElement('option');
+                option.value = cat;
+                option.textContent = cat;
+                categorySelect.appendChild(option);
+            });
+        }
+
+        function setDateByDays(days) {
+            const date = new Date();
+            date.setDate(date.getDate() + days);
+            selectedDate = date.toISOString().split('T')[0];
+            document.getElementById('quickDate').value = selectedDate;
+            
+            document.querySelectorAll('.quick-date-btn').forEach(btn => {
+                btn.classList.remove('active');
+                if (parseInt(btn.dataset.days) === days) {
+                    btn.classList.add('active');
+                }
+            });
+        }
+
+        function showMessage(message, isSuccess = true) {
+            const msgEl = document.getElementById('quickMessage');
+            msgEl.textContent = message;
+            msgEl.className = `message ${isSuccess ? 'success' : 'error'}`;
+            
+            if (isSuccess) {
+                setTimeout(() => {
+                    if (window.quickAddAPI) {
+                        window.quickAddAPI.notifySuccess();
+                        window.quickAddAPI.close();
+                    }
+                }, 1000);
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            await fetchCategories();
+            setDateByDays(0);
+
+            document.getElementById('quickType').addEventListener('change', updateCategorySelect);
+
+            document.querySelectorAll('.quick-date-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const days = parseInt(btn.dataset.days);
+                    setDateByDays(days);
+                });
+            });
+
+            document.getElementById('cancelBtn').addEventListener('click', () => {
+                if (window.quickAddAPI) {
+                    window.quickAddAPI.close();
+                }
+            });
+
+            document.getElementById('quickAddForm').addEventListener('submit', async (e) => {
+                e.preventDefault();
+
+                const record = {
+                    amount: parseFloat(document.getElementById('quickAmount').value),
+                    type: document.getElementById('quickType').value,
+                    category: document.getElementById('quickCategory').value,
+                    date: selectedDate,
+                    note: document.getElementById('quickNote').value
+                };
+
+                if (!record.category) {
+                    showMessage('请选择分类', false);
+                    return;
+                }
+
+                try {
+                    const response = await fetch(`${API_BASE}/api/records`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify(record)
+                    });
+
+                    if (response.ok) {
+                        showMessage('保存成功！');
+                    } else {
+                        const data = await response.json();
+                        showMessage(data.error || '保存失败', false);
+                    }
+                } catch (error) {
+                    showMessage('网络错误，请稍后重试', false);
+                }
+            });
+        });
+    </script>
+</body>
+</html>

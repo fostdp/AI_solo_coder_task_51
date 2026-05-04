@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>个人记账本</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>💰 个人记账本</h1>
+            <p class="subtitle">简单记录，轻松理财</p>
+        </header>
+
+        <section class="stats-overview">
+            <div class="stat-card income">
+                <h3>本月收入</h3>
+                <p class="amount" id="totalIncome">¥0.00</p>
+            </div>
+            <div class="stat-card expense">
+                <h3>本月支出</h3>
+                <p class="amount" id="totalExpense">¥0.00</p>
+            </div>
+            <div class="stat-card balance">
+                <h3>本月结余</h3>
+                <p class="amount" id="totalBalance">¥0.00</p>
+            </div>
+        </section>
+
+        <section class="charts-section">
+            <div class="chart-container">
+                <h3>收入分类</h3>
+                <canvas id="incomeChart"></canvas>
+            </div>
+            <div class="chart-container">
+                <h3>支出分类</h3>
+                <canvas id="expenseChart"></canvas>
+            </div>
+        </section>
+
+        <section class="budget-section">
+            <div class="section-header">
+                <h2>📊 预算管理</h2>
+                <button class="btn-secondary" id="openBudgetModal">设置预算</button>
+            </div>
+            <div id="budgetStatusList">
+                <p class="empty-text">暂无预算设置</p>
+            </div>
+        </section>
+
+        <section class="form-section">
+            <h2>📝 添加记录</h2>
+            <form id="recordForm">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="type">类型</label>
+                        <select id="type" required>
+                            <option value="expense">支出</option>
+                            <option value="income">收入</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="amount">金额</label>
+                        <input type="number" id="amount" step="0.01" min="0.01" placeholder="输入金额" required>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="category">分类</label>
+                        <select id="category" required>
+                            <option value="">请选择分类</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="date">日期</label>
+                        <input type="date" id="date" required>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>快捷日期</label>
+                    <div class="quick-dates">
+                        <button type="button" class="quick-date-btn" data-days="0">今天</button>
+                        <button type="button" class="quick-date-btn" data-days="-1">昨天</button>
+                        <button type="button" class="quick-date-btn" data-days="-2">前天</button>
+                        <button type="button" class="quick-date-btn" data-days="-3">3天前</button>
+                        <button type="button" class="quick-date-btn" data-days="-7">一周前</button>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="note">备注</label>
+                    <input type="text" id="note" placeholder="添加备注（可选）">
+                </div>
+                <button type="submit" class="btn-primary">添加记录</button>
+            </form>
+        </section>
+
+        <section class="records-section">
+            <h2>📋 记账记录</h2>
+            <div id="recordsList">
+                <p class="empty-text">暂无记录</p>
+            </div>
+        </section>
+    </div>
+
+    <div id="editModal" class="modal">
+        <div class="modal-content">
+            <h3>编辑记录</h3>
+            <form id="editForm">
+                <input type="hidden" id="editId">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="editType">类型</label>
+                        <select id="editType" required>
+                            <option value="expense">支出</option>
+                            <option value="income">收入</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="editAmount">金额</label>
+                        <input type="number" id="editAmount" step="0.01" min="0.01" required>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="editCategory">分类</label>
+                        <select id="editCategory" required>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="editDate">日期</label>
+                        <input type="date" id="editDate" required>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="editNote">备注</label>
+                    <input type="text" id="editNote">
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn-secondary" id="cancelEdit">取消</button>
+                    <button type="submit" class="btn-primary">保存</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="budgetModal" class="modal">
+        <div class="modal-content">
+            <h3>设置月度预算</h3>
+            <div id="budgetFormList">
+            </div>
+            <div class="modal-actions">
+                <button type="button" class="btn-secondary" id="cancelBudget">取消</button>
+                <button type="button" class="btn-primary" id="saveBudget">保存</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="/static/js/app.js"></script>
+</body>
+</html>
